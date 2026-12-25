@@ -1,6 +1,8 @@
 # DevPilot — rules for Claude
 
 @../docs/12-engineering-standards.md
+@../docs/rules/backend.md
+@../docs/rules/frontend.md
 
 ## Never do
 - Run any `git` command, commit or push. Give the user the exact Git commands to run instead.
@@ -9,9 +11,7 @@
 - Create a claude.ai artifact or page without permission. Documents and diagrams go in `docs/*.md`.
 - Put secrets, passwords or keys in code, docs or logs, or print them in the chat.
 - Change code outside the task, or delete files without asking first.
-
 ## Hard rules
-
 
 
 ## Always do
