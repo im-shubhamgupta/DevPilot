@@ -13,6 +13,11 @@ These documents explain **what** we are building, **why**, and **how**. They are
 | 3 | [Architecture](03-architecture.md) | How is the system built and deployed? | You need to know where code lives or how parts talk to each other |
 | 4 | [Implementation Plan](04-implementation-plan.md) | In what order do we build it, and when is a phase done? | You are picking the next task |
 | 5 | [Development Guide](05-development-guide.md) | How do I set up, write code, test and add a feature? | You are writing code |
+| 7 | [Virtual Host Setup](07-virtual-host-setup.md) | How do I open the app at `http://devpilot.in`? | You set up DevPilot on a new PC |
+| 8 | [Local Architecture](08-local-architecture.md) | How do Apache, the containers and MariaDB fit together? | You debug the local setup |
+| 9 | [Git Compare with Meld](09-git-compare-meld.md) | How do I compare two branches by date? | You review a feature branch |
+| 10 | [Git Review — Plan](10-git-review-plan.md) | How will the Git Review module work, and in which phases? | You build or review Git Review |
+| 12 | [Engineering Standards](12-engineering-standards.md) | What rules must every change follow (code, security, bug fixes, diffs)? | Before writing or reviewing any change |
 | — | [Decision Log](06-decision-log.md) | Why did we choose X instead of Y? | You want to change a technology or a major rule |
 
 The original product vision and long-term roadmap is kept in [`../DevPilot_API_Workbench_MVP_Roadmap.md`](../DevPilot_API_Workbench_MVP_Roadmap.md). Where the two differ, **these docs are the current source of truth** (see the Decision Log).

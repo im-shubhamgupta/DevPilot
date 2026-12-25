@@ -1,2 +1,5 @@
 .env
 /backend/storage/app/logbook/
+
+# Claude Code personal settings (per developer, never shared)
+.claude/settings.local.json

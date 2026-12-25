@@ -35,6 +35,21 @@ Open http://localhost:3000 and log in.
 
 MariaDB is published on **3316** on the host so it does not clash with other databases already running on this machine (D-013).
 
+**Already have a MariaDB server for all your projects?** Use it instead of the bundled one (D-016):
+
+1. On that server, create the databases and a user that can only reach them (choose your own password):
+
+   ```sql
+   CREATE DATABASE IF NOT EXISTS devpilot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE IF NOT EXISTS devpilot_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'devpilot'@'%' IDENTIFIED BY '<password>';
+   GRANT ALL PRIVILEGES ON devpilot.* TO 'devpilot'@'%';
+   GRANT ALL PRIVILEGES ON devpilot_test.* TO 'devpilot'@'%';
+   ```
+
+2. In the root `.env`, remove `COMPOSE_PROFILES` and set `DB_HOST=host.docker.internal`, `DB_PORT` (the server's host port), `DB_USERNAME=devpilot` and `DB_PASSWORD`.
+3. In `backend/.env`, set `DB_HOST=127.0.0.1` and the same port, user and password (used when running `php artisan` outside Docker).
+
 ## 5.3 Daily commands
 
 | Task | Command |
@@ -50,6 +65,8 @@ MariaDB is published on **3316** on the host so it does not clash with other dat
 | Re-sync Logbook index after editing `.md` files outside DevPilot | `docker compose exec backend php artisan logbook:reindex` |
 
 ## 5.4 Coding standards
+
+Short version. The full rules (change rules, security, bug fixes, definition of done) are in [Engineering Standards](12-engineering-standards.md).
 
 ### General
 - Follow the folder rules in [Architecture](03-architecture.md). If you are unsure where something goes, it probably belongs in the feature's own folder.
@@ -133,14 +150,4 @@ Example: adding "Collections".
 
 ## 5.9 Local domain `devpilot.in` (Apache, optional)
 
-Serves the app at http://devpilot.in instead of http://localhost:3000. Apache proxies `/api` and `/sanctum` to Laravel (`:8000`) and everything else to Next.js (`:3000`), so both dev servers must be running. Needs `proxy` and `proxy_http` modules (Apache 2.4.47+).
-
-```bash
-sudo cp docker/apache/devpilot.in.conf /etc/apache2/sites-available/
-sudo a2enmod proxy proxy_http
-sudo a2ensite devpilot.in.conf
-echo "127.0.0.1 devpilot.in www.devpilot.in" | sudo tee -a /etc/hosts
-sudo apache2ctl configtest && sudo systemctl reload apache2
-```
-
-In `backend/.env` set `APP_URL=http://devpilot.in` and add `devpilot.in` to `SANCTUM_STATEFUL_DOMAINS`, then restart `php artisan serve` and `npm run dev`.
+To open the app at http://devpilot.in instead of http://localhost:3000, follow the [Virtual Host Setup](07-virtual-host-setup.md) guide.

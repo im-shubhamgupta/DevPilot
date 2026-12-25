@@ -76,3 +76,14 @@ Short records of important decisions. Add a new entry whenever the stack or a co
 - **Privacy:** passwords are never stored. Rows are kept when a user is deleted (`user_id` becomes null). A retention period is not decided yet.
 - **Status:** Accepted.
 
+### D-016 · 2026-12-20 · Shared MariaDB server is allowed instead of the bundled container
+- **Reason:** Developer PCs often already run one MariaDB server with a separate database per project. Running a second server only for DevPilot wastes resources.
+- **How:** The bundled `mariadb` service starts only with `COMPOSE_PROFILES=bundled-db`. Without it, the backend container uses `DB_HOST` / `DB_PORT` / `DB_USERNAME` from the root `.env` (for example `host.docker.internal:3307`). DevPilot still gets its own `devpilot` and `devpilot_test` databases and its own `devpilot` user with access to only those two, never `root`.
+- **Status:** Accepted. Extends D-013 (port 3316 applies only to the bundled server).
+
+### D-017 · 2026-12-25 · Git Review is an isolated module that can move out later
+- **What:** Git Review lives in `backend/modules/GitReview/` (namespace `Modules\GitReview`) and `frontend/src/modules/git-review/`, with its own routes (`/api/git-review/v1`), tables (`gr_*`), config (`GIT_REVIEW_*`) and tests. It does not import DevPilot code, and DevPilot does not import it.
+- **Reason:** The project owner may deploy it as a separate project later.
+- **Also decided:** repositories are read from this PC through a read-only mount; the diff view is hand-written (no library). Plan: [10-git-review-plan.md](10-git-review-plan.md).
+- **Status:** Accepted.
+

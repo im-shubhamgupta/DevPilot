@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\LoginLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DbCheckController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Logbook\FolderController;
 use App\Http\Controllers\Api\V1\Logbook\NoteController;
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('health', HealthController::class)->middleware('throttle:60,1');
+
+    // Local-only DB debug check; no throttle, because the rate limiter itself needs the database.
+    Route::get('db-check', DbCheckController::class);
 
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 

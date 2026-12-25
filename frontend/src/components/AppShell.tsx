@@ -10,6 +10,7 @@ import { ProjectSelector } from "@/features/projects/ProjectSelector";
 const modules = [
   { href: "/dashboard", label: "Dashboard", ready: true },
   { href: "/logbook", label: "Logbook", ready: true },
+  { href: "/git-review", label: "Git Review", ready: true },
   { href: "/workbench", label: "API Workbench", ready: false },
   { href: "/settings", label: "Settings", ready: false },
 ];

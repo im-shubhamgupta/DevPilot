@@ -1,46 +1,65 @@
-# Local development stack: MariaDB + Laravel API + Next.js (hot reload).
-# Usage: cp .env.example .env (set passwords), then `docker compose up -d`.
+# Local development stack: Laravel API + Next.js (hot reload).
+# The database is the shared MariaDB server on the host, set in .env (D-016).
+# Usage: cp .env.example .env (set DB_* values), then `docker compose up -d`.
 services:
-  mariadb:
-    image: mariadb:11.4
-    environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
-      MARIADB_DATABASE: devpilot
-      MARIADB_USER: devpilot
-      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    ports:
-      - "127.0.0.1:${MARIADB_PORT:-3316}:3306"
-    volumes:
-      - mariadb-data:/var/lib/mysql
-      # Creates the separate test database (devpilot_test) on first start.
-      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+  # Bundled MariaDB — not used: DevPilot uses the shared MariaDB container on the
+  # host (port 3307, D-016). Uncomment this service, the backend `depends_on` below
+  # and the `mariadb-data` volume only on a PC without its own MariaDB server.
+# mariadb:
+#   image: mariadb:11.4
+#   profiles: ["bundled-db"]
+#   environment:
+#     MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+#     MARIADB_DATABASE: devpilot
+#     MARIADB_USER: devpilot
+#     MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+#   command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+#   ports:
+#     - "127.0.0.1:${MARIADB_PORT:-3316}:3306"
+#   volumes:
+#     - mariadb-data:/var/lib/mysql
+#     # Creates the separate test database (devpilot_test) on first start.
+#     - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
+#   healthcheck:
+#     test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+#     interval: 5s
+#     timeout: 5s
+#     retries: 20
 
   backend:
     build: ./docker/backend
+    # Starts again after a crash or PC reboot, unless stopped with `docker compose stop`.
+    restart: unless-stopped
     working_dir: /app
-    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+    # PHP's built-in server, as `artisan serve` uses; called directly because
+    # `artisan serve` drops the DB_* variables below in favour of backend/.env.
+    # server.php treats the current folder as the web root, so start it in public/.
+    command: ["sh", "-c", "cd public && exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"]
     environment:
-      DB_HOST: mariadb
-      DB_PORT: 3306
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USERNAME: ${DB_USERNAME:-devpilot}
       DB_PASSWORD: ${DB_PASSWORD}
+      # Git Review reads repositories from this read-only mount (D-017).
+      GIT_REVIEW_REPOS_ROOT: /repos
+    # Lets DB_HOST=host.docker.internal reach a database server on the host (Linux).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./backend:/app
+      # Read-only: Git Review can never change code, branches or working copies.
+      - ${GIT_REVIEW_REPOS_HOST_ROOT:-/var/www/html}:/repos:ro
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
-    depends_on:
-      mariadb:
-        condition: service_healthy
+    # depends_on:
+    #   mariadb:
+    #     condition: service_healthy
 
   frontend:
     build:
       context: ./frontend
       dockerfile: ../docker/frontend/Dockerfile
+    restart: unless-stopped
     working_dir: /app
     command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
     environment:
@@ -54,5 +73,5 @@ services:
       - backend
 
 volumes:
-  mariadb-data:
+  # mariadb-data:
   frontend-node-modules:
