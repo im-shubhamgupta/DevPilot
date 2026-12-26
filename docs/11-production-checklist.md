@@ -33,6 +33,7 @@ The local setup (docs 07, 08) is built for development. Before DevPilot or Git R
 - [ ] **Per-repository access:** today every logged-in user sees every repository. Add permissions before teammates use it.
 - [ ] Timeouts and output limits (`GIT_REVIEW_TIMEOUT`, `GIT_REVIEW_MAX_OUTPUT_BYTES`) tuned for the biggest repository.
 - [ ] Large compares moved to a background queue if they get slow.
+- [ ] Logs tab off (`GIT_REVIEW_LOG_VIEWER=false`) unless only trusted developers can log in: it shows repository paths and every Git command.
 
 ## 11.5 Security and operations
 

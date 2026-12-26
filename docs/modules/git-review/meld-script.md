@@ -2,7 +2,7 @@
 
 Compares two branches, each **as it was at the end of a chosen date**, side by side in [Meld](https://meldmerge.org/). This is the quick version of the planned DevPilot "Git Review" module.
 
-Script: [`scripts/git-compare-meld.sh`](../scripts/git-compare-meld.sh)
+Script: [`scripts/git-compare-meld.sh`](../../../scripts/git-compare-meld.sh)
 
 ## Use
 

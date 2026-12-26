@@ -41,6 +41,26 @@ class GitReviewException extends RuntimeException
         return new self("\"{$ref}\" is not a valid branch name.", 'INVALID_REF', 422);
     }
 
+    public static function refNotFound(string $ref): self
+    {
+        return new self("Branch \"{$ref}\" was not found in this repository.", 'REF_NOT_FOUND', 422);
+    }
+
+    public static function noCommitAtDate(string $ref, string $date): self
+    {
+        return new self("Branch \"{$ref}\" has no commit on or before {$date}.", 'NO_COMMIT_AT_DATE', 422);
+    }
+
+    public static function noCommonHistory(): self
+    {
+        return new self('The two branches have no common history, so they cannot be compared.', 'NO_COMMON_HISTORY', 422);
+    }
+
+    public static function commitNotFound(string $sha): self
+    {
+        return new self("Commit {$sha} was not found in this repository.", 'COMMIT_NOT_FOUND', 422);
+    }
+
     public static function gitFailed(string $stderr): self
     {
         $first = trim(strtok($stderr, "\n") ?: '');

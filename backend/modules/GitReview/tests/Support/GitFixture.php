@@ -49,6 +49,23 @@ final class GitFixture
         ]);
     }
 
+    /**
+     * Merge $branch into the current branch. $fastForward true moves the branch pointer without a merge commit.
+     *
+     * @param  string  $date  Merge commit date, e.g. "2026-12-10 12:00:00 +0530".
+     */
+    public function merge(string $branch, string $message, string $date, string $author = 'Asha', bool $fastForward = false): void
+    {
+        $this->git(['merge', '--quiet', '--no-edit', $fastForward ? '--ff-only' : '--no-ff', '-m', $message, $branch], [
+            'GIT_AUTHOR_NAME' => $author,
+            'GIT_AUTHOR_EMAIL' => strtolower($author).'@example.test',
+            'GIT_COMMITTER_NAME' => $author,
+            'GIT_COMMITTER_EMAIL' => strtolower($author).'@example.test',
+            'GIT_AUTHOR_DATE' => $date,
+            'GIT_COMMITTER_DATE' => $date,
+        ]);
+    }
+
     public function branch(string $name): void
     {
         $this->git(['branch', '--', $name]);

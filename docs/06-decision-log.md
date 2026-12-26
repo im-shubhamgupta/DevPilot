@@ -84,6 +84,6 @@ Short records of important decisions. Add a new entry whenever the stack or a co
 ### D-017 · 2026-12-25 · Git Review is an isolated module that can move out later
 - **What:** Git Review lives in `backend/modules/GitReview/` (namespace `Modules\GitReview`) and `frontend/src/modules/git-review/`, with its own routes (`/api/git-review/v1`), tables (`gr_*`), config (`GIT_REVIEW_*`) and tests. It does not import DevPilot code, and DevPilot does not import it.
 - **Reason:** The project owner may deploy it as a separate project later.
-- **Also decided:** repositories are read from this PC through a read-only mount; the diff view is hand-written (no library). Plan: [10-git-review-plan.md](10-git-review-plan.md).
+- **Also decided:** repositories are read from this PC through a read-only mount; the diff view is hand-written (no library). Plan: [Git Review plan](modules/git-review/plan.md).
 - **Status:** Accepted.
 

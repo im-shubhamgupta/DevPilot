@@ -2,7 +2,7 @@
 
 A DevPilot module for reviewing branches **by date**: compare a base branch at one date with a feature branch at another, show **only the branch owner's own changes** (or everything), comment line by line, track fixes, decide "Ready for QA / Live", and export a report.
 
-Status: **G1 code done** (2026-12-25) — waiting for: migration, container recreate, `git`-group tests and a browser check (§10.10). Next: G2 Compare.
+Status: **G1 done. G2 code done** (2026-12-26), including Feature work, the Logs tab and the UI pieces: waiting for the `git`-group tests and a browser check (§10.11). Next: G2c Person report (asked by the reviewer), then G3 Reviews & comments.
 
 ## 10.1 Goals
 
@@ -63,6 +63,7 @@ DevPilot/
 ├── backend/
 │   ├── modules/GitReview/          # PHP namespace Modules\GitReview\
 │   │   ├── src/
+│   │   │   ├── Constants/          # GitCommands: allow-list of Git subcommands
 │   │   │   ├── Services/Git/       # safe Git runner + parsers (log, diff, blame)
 │   │   │   ├── Actions/  Http/  Models/
 │   │   │   └── GitReviewServiceProvider.php
@@ -120,6 +121,7 @@ Hashes are frozen when a review is created, so comments always point at the same
 | **G1 Foundation** | Module skeleton (§10.3), safe Git runner, repo registry, branch list | A repo is added and its branches are listed; runner tests (bad refs, bad dates, path escape, timeout) pass |
 | **G2 Compare** | Snapshot + range compare, own/all filters, commit list, file list, side-by-side diff | Your 1st/10th/20th scenario shows f3 + f4 in "Own" and f3 + C + D + f4 in "All" (tested on a fixture repo built in the tests) |
 | G2b Net own diff | One combined diff of own commits only | Matches the per-commit view on the fixture repo |
+| G2c Person report | One person's commits and changed code across all branches between two dates | Counts match `git log --author` on the fixture repo |
 | **G3 Reviews & comments** | Save review, line comments, threads, statuses, history | A comment survives branch updates and keeps its line |
 | **G4 Decision & export** | QA/Live decision, checklist, Markdown export (PDF/DOCX after library approval) | Exported report lists every comment with its final status |
 | G5 Branch details & blame | §10.6 screens 5 and 6 | Blame matches `git blame` on the fixture repo |
@@ -143,7 +145,7 @@ Hashes are frozen when a review is created, so comments always point at the same
 
 | Part | Where |
 |---|---|
-| Safe Git runner (allow-list of read-only subcommands, argument arrays, `GIT_OPTIONAL_LOCKS=0`, timeout, output limit) | `backend/modules/GitReview/src/Services/Git/GitRunner.php` |
+| Safe Git runner (allow-list of read-only subcommands, argument arrays, `GIT_OPTIONAL_LOCKS=0`, timeout, output limit) | `backend/modules/GitReview/src/Services/Git/GitRunner.php`; the allow-list itself is in `src/Constants/GitCommands.php` |
 | Git audit log: one line per Git command (user, repo, arguments, result, exit code, time). Output is never logged. Kept 30 days | `backend/storage/logs/git-review-YYYY-MM-DD.log` (settings `git-review.log`) |
 | Repo path safety (inside the root only, symlinks checked) and folder discovery | `.../src/Services/Git/RepoPath.php` |
 | Branch name check (git-check-ref-format rules, no leading `-`) | `.../src/Services/Git/RefName.php` |
@@ -156,4 +158,55 @@ Hashes are frozen when a review is created, so comments always point at the same
 DevPilot files touched: `backend/composer.json` (autoload), `backend/bootstrap/providers.php`, `backend/phpunit.xml` (test suite), `frontend/src/components/AppShell.tsx` (menu link), `compose.yaml`, env examples.
 
 **Tests:** `php artisan test --testsuite=GitReview`. Tests that build a throwaway Git repo are in the `git` group (`--group=git`).
+
+## 10.11 G2 — what was built
+
+**Screen:** Git Review → pick a repo → **Compare** tab.
+
+| Part | Where |
+|---|---|
+| Commit at a date, common ancestor, commit check | `backend/modules/GitReview/src/Services/Git/CommitResolver.php` |
+| Commit lists, changed files, one file's diff | `.../src/Services/Git/HistoryReader.php` |
+| Parsers for Git output (pure, unit-tested) | `.../src/Services/Git/GitOutput.php` |
+| Compare logic: snapshot / range, own / all, authors, warnings | `.../src/Services/Compare/CompareService.php` |
+| API | `GET /repositories/{id}/compare`, `GET /repositories/{id}/diff` (`CompareController`) |
+| UI: compare form, author picker, commit/file lists, side-by-side diff | `frontend/src/modules/git-review/components/ComparePanel.tsx`, `DiffView.tsx` |
+| **Logs tab** (developer tracking): every Git command from the audit log, newest first; filters (day, result, this repo), search, live refresh every 3 s, click a row for the full command and Git error. API `GET /logs?date=&repository=`. On only when `GIT_REVIEW_LOG_VIEWER` is true (default: `APP_ENV=local`), else 404 | `.../src/Services/Logs/GitLogReader.php`, `LogController`; `frontend/.../components/LogsPanel.tsx` |
+| UI pieces (no library): searchable dropdown, calendar date picker, draggable panel sizes (remembered in the browser; double-click a handle to reset) | `frontend/src/modules/git-review/components/ui/` (`Combobox`, `DatePicker`, `Resizable`, `usePersistentNumber`) |
+
+**How a compare is worked out**
+
+| Mode | Before | After | Commits | "All" files |
+|---|---|---|---|---|
+| Snapshot | base branch at end of base date | feature branch at end of feature date | `before..after` | diff from their **common ancestor** to *after* (like a pull request) |
+| Range | the branch at end of the day **before** *from* (empty if it didn't exist) | the branch at end of *to* | `before..after` | diff *before* → *after* |
+
+- Dates are read in `GIT_REVIEW_TIMEZONE` (default `Asia/Kolkata`) and use the **commit date** on the branch's first-parent line.
+- **Feature work** (default; branch vs branch only): every commit written for the feature branch from the start of *From date* to the end of *To date*, **by anyone** working on it. Walk the feature's first-parent line from its tip: a normal commit counts; a merge of the base branch into the feature (its other parent is on the base branch's own line, or its message names the base branch) is a **sync** and is skipped with all it brought; any other merge (a teammate's `git pull` of the same branch) is followed. Merges on the base line whose message names the feature (the feature merged into `dev_master` earlier, then continued) are followed too. Authors are an optional filter (default: all). Logic: `Services/Compare/FeatureWork.php` (unit-tested without Git). Known limit: a feature merged into the base by fast-forward (no merge commit) can't be told apart.
+- **Own**: first-parent + no merges (both can be switched off) + authors. Default author = the one with most commits on that line. Each commit's files and diffs are shown against its first parent.
+- **All**: every commit in the range and one combined file list.
+
+**API: `GET /compare`**
+
+```text
+snapshot: mode=snapshot&base_ref=refs/heads/dev_master&base_date=2026-12-10&head_ref=refs/heads/feature&head_date=2026-12-20
+range:    mode=range&ref=refs/heads/dev_master&from=2026-12-13&to=2026-12-14
+optional: scope=feature|own|all (feature: snapshot only)  first_parent=1|0  no_merges=1|0  authors[]=asha@x.test
+```
+
+Response `data`: `mode`, `scope`, `base` / `head` (commit: `sha`, `parents`, `author`, `email`, `committed_at`, `subject`; `base` is null when a range starts before the branch existed), `diff_from`, `filters`, `authors` (`email`, `name`, `commits`), `commits` (+ `is_merge`, `files`, `diff_from`), `files` (`path`, `status` A/M/D/T, `additions`, `deletions`, `binary`), `warnings`.
+
+**API: `GET /diff?from=<sha>&to=<sha>&path=<file>`** returns `binary`, `truncated`, and `hunks` (each with `header` and `lines`: `type` context/add/del, `old`, `new`, `text`).
+
+Errors: `REF_NOT_FOUND`, `NO_COMMIT_AT_DATE`, `NO_COMMON_HISTORY`, `COMMIT_NOT_FOUND` (all 422), plus the G1 Git errors.
+
+**Safety added:** diffs always run with `--no-ext-diff --no-textconv` (a repo's own config can't start a program); file paths are matched literally (`:(literal)`); only full 40-character hashes and `refs/heads/` / `refs/remotes/` branches are accepted. `merge-base` added to the read-only allow-list.
+
+**Known limits (later phases)**
+- Renamed files show as delete + add (renames detection off).
+- Conflict fixes made inside a sync merge are not shown; the UI warns when there are merges (planned with G2b).
+- Up to 500 commits per compare (`GIT_REVIEW_MAX_COMMITS`), 20,000 lines per file diff (`GIT_REVIEW_MAX_DIFF_LINES`).
+- Nothing is saved yet; saving a review comes in G3.
+
+**Tests:** `GitOutputTest` (parsers), `CompareValidationTest` (bad input refused before Git runs), and `CompareTest` (`git` group): the 1st/10th/20th scenario gives **f4, f3** in Own and **f3, C, D, S, f4** in All.
 

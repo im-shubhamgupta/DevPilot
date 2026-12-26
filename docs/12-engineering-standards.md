@@ -87,6 +87,7 @@ A change is **done** only when it passes the checklist in §12.10.
 ## 12.8 Documentation standard
 
 - Every document lives in `docs/` and is listed in `docs/README.md`.
+- A module's docs live in `docs/modules/<module>/` with its own `README.md` index, linked from `docs/README.md`.
 - A decision that changes the stack or a core rule gets a D-number in `docs/06-decision-log.md`.
 - A module's plan document shows its phase status, kept up to date.
 

@@ -4,7 +4,7 @@ DevPilot is an internal developer productivity platform: one place for all our i
 
 These documents explain **what** we are building, **why**, and **how**. They are written so any technical person can read them in order and understand the project.
 
-## Read in this order
+## Platform docs (read in this order)
 
 | # | Document | Answers the question | Read it when |
 |---|---|---|---|
@@ -15,12 +15,20 @@ These documents explain **what** we are building, **why**, and **how**. They are
 | 5 | [Development Guide](05-development-guide.md) | How do I set up, write code, test and add a feature? | You are writing code |
 | 7 | [Virtual Host Setup](07-virtual-host-setup.md) | How do I open the app at `http://devpilot.in`? | You set up DevPilot on a new PC |
 | 8 | [Local Architecture](08-local-architecture.md) | How do Apache, the containers and MariaDB fit together? | You debug the local setup |
-| 9 | [Git Compare with Meld](09-git-compare-meld.md) | How do I compare two branches by date? | You review a feature branch |
-| 10 | [Git Review — Plan](10-git-review-plan.md) | How will the Git Review module work, and in which phases? | You build or review Git Review |
 | 11 | [Production Checklist](11-production-checklist.md) | What must be done before going live? | You prepare a release |
 | 12 | [Engineering Standards](12-engineering-standards.md) | What rules must every change follow (code, security, bug fixes, diffs)? | Before writing or reviewing any change |
 | — | [Area rules](rules/) (`backend.md`, `frontend.md`, each with a Modules section) | Short rules per area, loaded for Claude via `.claude/CLAUDE.md` | You work in that area |
 | — | [Decision Log](06-decision-log.md) | Why did we choose X instead of Y? | You want to change a technology or a major rule |
+
+## Module docs
+
+Each module keeps its own docs in `docs/modules/<module>/`, starting with a `README.md`.
+
+| Module | Docs | What it is |
+|---|---|---|
+| Git Review | [modules/git-review/](modules/git-review/README.md) | Compare branches by date and review the code written for a feature |
+| Logbook | [Features](02-features.md) | Markdown notes with links, backlinks, tags and search |
+| API Workbench | [Features](02-features.md) | Postman-like tool for our APIs |
 
 The original product vision and long-term roadmap is kept in [`../DevPilot_API_Workbench_MVP_Roadmap.md`](../DevPilot_API_Workbench_MVP_Roadmap.md). Where the two differ, **these docs are the current source of truth** (see the Decision Log).
 

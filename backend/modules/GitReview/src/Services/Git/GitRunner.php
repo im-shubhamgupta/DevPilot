@@ -7,6 +7,7 @@ namespace Modules\GitReview\Services\Git;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Process;
+use Modules\GitReview\Constants\GitCommands;
 use Modules\GitReview\Exceptions\GitReviewException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -14,16 +15,13 @@ use Psr\Log\NullLogger;
 /**
  * The only place that runs Git. Read-only by design:
  * - arguments are passed as an array (never through a shell), so input cannot inject commands;
- * - only allow-listed subcommands run;
+ * - only subcommands listed in Constants\GitCommands run;
  * - GIT_OPTIONAL_LOCKS=0 stops Git from writing index refreshes, so read-only mounts work;
  * - every run has a timeout and an output size limit;
  * - every attempt is written to the audit log (who, repo, arguments, result, time). Output is never logged.
  */
 class GitRunner
 {
-    /** Subcommands that only read the repository. */
-    private const ALLOWED = ['rev-parse', 'rev-list', 'for-each-ref', 'log', 'show', 'diff', 'blame', 'cat-file', 'ls-tree'];
-
     public function __construct(
         private readonly string $binary,
         private readonly int $timeoutSeconds,
@@ -45,7 +43,7 @@ class GitRunner
     public function run(string $repoPath, array $args): string
     {
         $subcommand = $args[0] ?? '';
-        if (! in_array($subcommand, self::ALLOWED, true)) {
+        if (! GitCommands::isAllowed($subcommand)) {
             $this->audit('warning', 'refused', $repoPath, $args, 0.0);
             throw new GitReviewException("Git subcommand \"{$subcommand}\" is not allowed.", 'GIT_NOT_ALLOWED', 500);
         }

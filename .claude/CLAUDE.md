@@ -60,5 +60,5 @@ Unsure about an API? Read the installed docs in `vendor/` or `node_modules/`, no
 ## Read when relevant (not loaded automatically)
 - Architecture: `docs/03-architecture.md`. Local setup: `docs/08-local-architecture.md`.
 - Development guide and commands: `docs/05-development-guide.md`.
-- Git Review module: `docs/10-git-review-plan.md`.
+- Git Review module: `docs/modules/git-review/` (start with its `README.md`).
 - Decisions: `docs/06-decision-log.md`.

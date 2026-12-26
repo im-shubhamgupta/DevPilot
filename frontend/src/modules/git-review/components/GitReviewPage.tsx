@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { repositoriesApi } from "../api";
 import { messageOf } from "../lib/api";
 import type { Available, Branch, Repository } from "../types";
+import { ComparePanel } from "./ComparePanel";
+import { LogsPanel } from "./LogsPanel";
+import { Combobox } from "./ui/Combobox";
+import { ResizableSplit } from "./ui/Resizable";
 
 /** Git Review home (G1): register repositories and browse their branches. */
 export function GitReviewPage() {
@@ -49,8 +53,18 @@ export function GitReviewPage() {
   const selected = repos.find((r) => r.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row">
-      <aside className="flex shrink-0 flex-col gap-4 border-b border-line p-4 md:w-72 md:border-b-0 md:border-r">
+    <ResizableSplit
+      storageKey="git-review.sidebar"
+      label="Resize repository list"
+      initial={288}
+      min={200}
+      max={560}
+      minSecond={480}
+      className="h-full"
+      firstClassName="md:h-full md:overflow-auto"
+      secondClassName="min-h-0 md:h-full md:overflow-auto"
+      first={
+      <aside className="flex flex-col gap-4 border-b border-line p-4 md:border-b-0">
         <h1 className="text-lg font-semibold">Git Review</h1>
         <AddRepositoryForm onAdded={(repo) => void loadRepos().then(() => setSelectedId(repo.id))} />
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -77,11 +91,13 @@ export function GitReviewPage() {
           ))}
         </ul>
       </aside>
-
-      <section className="min-h-0 min-w-0 flex-1 overflow-auto p-4">
-        {selected ? <BranchList key={selected.id} repo={selected} /> : <p className="text-sm text-muted">Add a repository to start.</p>}
+      }
+      second={
+      <section className="min-w-0 p-4">
+        {selected ? <RepoView key={selected.id} repo={selected} /> : <p className="text-sm text-muted">Add a repository to start.</p>}
       </section>
-    </div>
+      }
+    />
   );
 }
 
@@ -133,27 +149,20 @@ function AddRepositoryForm({ onAdded }: { onAdded: (repo: Repository) => void })
   }
 
   if (!rootAvailable) {
-    return <p className="text-sm text-red-600">The repositories folder is not mounted. See docs/10-git-review-plan.md §10.4.</p>;
+    return <p className="text-sm text-red-600">The repositories folder is not mounted. See docs/modules/git-review/plan.md §10.4.</p>;
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-md border border-line p-3">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">Repository folder</span>
-        <select
-          value={path}
-          onChange={(e) => setPath(e.target.value)}
-          className="rounded-md border border-line bg-surface px-2 py-1.5 text-sm"
-          disabled={folders.length === 0}
-        >
-          {folders.length === 0 && <option value="">No new Git folders found</option>}
-          {folders.map((f) => (
-            <option key={f} value={f}>
-              {f}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Combobox
+        label="Repository folder"
+        value={path}
+        options={folders.map((f) => ({ value: f, label: f }))}
+        onChange={setPath}
+        placeholder={folders.length === 0 ? "No new Git folders found" : "Search folder…"}
+        emptyText="No folder matches"
+        disabled={folders.length === 0}
+      />
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-muted">Base branch (optional)</span>
         <input
@@ -172,6 +181,43 @@ function AddRepositoryForm({ onAdded }: { onAdded: (repo: Repository) => void })
         {busy ? "Adding…" : "Add repository"}
       </button>
     </form>
+  );
+}
+
+/** One repository: header plus the Compare and Branches tabs. */
+function RepoView({ repo }: { repo: Repository }) {
+  const [tab, setTab] = useState<"compare" | "branches" | "logs">("compare");
+  const tabs = [
+    { id: "compare", label: "Compare" },
+    { id: "branches", label: "Branches" },
+    { id: "logs", label: "Logs" },
+  ] as const;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-lg font-semibold">{repo.name}</h2>
+        <span className="text-sm text-muted">{repo.path}</span>
+        {repo.default_base_branch && <span className="text-sm text-muted">base: {repo.default_base_branch}</span>}
+      </div>
+      <div role="tablist" aria-label="Repository views" className="flex gap-1 border-b border-line">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${tab === t.id ? "border-accent font-medium" : "border-transparent text-muted hover:text-inherit"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "compare" && <ComparePanel repo={repo} />}
+      {tab === "branches" && <BranchList repo={repo} />}
+      {tab === "logs" && <LogsPanel repo={repo} />}
+    </div>
   );
 }
 
@@ -204,12 +250,6 @@ function BranchList({ repo }: { repo: Repository }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold">{repo.name}</h2>
-        <span className="text-sm text-muted">{repo.path}</span>
-        {repo.default_base_branch && <span className="text-sm text-muted">base: {repo.default_base_branch}</span>}
-      </div>
-
       <div className="flex flex-wrap items-center gap-3">
         <input
           value={filter}

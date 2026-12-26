@@ -39,4 +39,19 @@ final class RefName
 
         return true;
     }
+
+    /**
+     * @param  string  $ref  Full branch ref as listed by the branch API, e.g. "refs/heads/dev_master" or "refs/remotes/origin/main".
+     * @return bool True for a valid local or remote-tracking branch ref. Tags and other refs are refused.
+     */
+    public static function isValidBranchRef(string $ref): bool
+    {
+        foreach (['refs/heads/', 'refs/remotes/'] as $prefix) {
+            if (str_starts_with($ref, $prefix)) {
+                return self::isValid(substr($ref, strlen($prefix)));
+            }
+        }
+
+        return false;
+    }
 }

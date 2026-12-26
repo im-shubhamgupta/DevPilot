@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git:*)",
+      "Bash(sudo:*)",
+      "Bash(php artisan migrate:*)",
+      "Bash(composer require:*)",
+      "Bash(composer update:*)",
+      "Bash(composer remove:*)",
+      "Bash(npm install:*)",
+      "Bash(npm uninstall:*)",
+      "Read(./.env)",
+      "Read(./backend/.env)"
+    ]
+  }
+}

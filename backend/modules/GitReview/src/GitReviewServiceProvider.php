@@ -10,8 +10,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Modules\GitReview\Services\Compare\CompareService;
+use Modules\GitReview\Services\Git\CommitResolver;
 use Modules\GitReview\Services\Git\GitRunner;
+use Modules\GitReview\Services\Git\HistoryReader;
 use Modules\GitReview\Services\Git\RepoPath;
+use Modules\GitReview\Services\Logs\GitLogReader;
 
 /**
  * Registers the Git Review module: config, routes (/api/git-review/v1), migrations and services.
@@ -42,6 +46,22 @@ class GitReviewServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(RepoPath::class, fn () => new RepoPath((string) config('git-review.repos_root')));
+
+        $this->app->singleton(CommitResolver::class, fn ($app) => new CommitResolver(
+            $app->make(GitRunner::class),
+            (string) config('git-review.timezone'),
+        ));
+
+        $this->app->singleton(GitLogReader::class, fn () => new GitLogReader(
+            dirname((string) config('logging.channels.git-review.path')),
+            (string) config('app.timezone'),
+        ));
+
+        $this->app->singleton(CompareService::class, fn ($app) => new CompareService(
+            $app->make(CommitResolver::class),
+            $app->make(HistoryReader::class),
+            (int) config('git-review.max_commits'),
+        ));
     }
 
     public function boot(): void
