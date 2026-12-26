@@ -1,5 +1,5 @@
 import { gitReviewApi } from "./lib/api";
-import type { Available, Branch, CompareQuery, CompareResult, FileDiff, GitLogPage, Repository } from "./types";
+import type { Available, Branch, CodeResult, CompareQuery, CompareResult, FileDiff, GitLogPage, RepoFiles, Repository, TrackQuery, TrackResult } from "./types";
 
 export const repositoriesApi = {
   list: (signal?: AbortSignal) =>
@@ -42,4 +42,20 @@ export const logsApi = {
   /** Git audit log of one day (default: today on the server), optionally only one repository. */
   list: (date: string | undefined, repositoryId: number | undefined, signal?: AbortSignal) =>
     gitReviewApi<GitLogPage>(`/logs?${toQuery({ date, repository: repositoryId === undefined ? undefined : String(repositoryId) })}`, { signal }),
+};
+
+export const trackingApi = {
+  commits: (repoId: number, query: TrackQuery, signal?: AbortSignal) =>
+    gitReviewApi<{ data: TrackResult }>(`/repositories/${repoId}/tracking/commits?${toQuery(query)}`, { signal }).then((r) => r.data),
+
+  authors: (repoId: number, query: Pick<TrackQuery, "ref" | "since" | "until">, signal?: AbortSignal) =>
+    gitReviewApi<{ data: { name: string; email: string; commits: number }[] }>(`/repositories/${repoId}/tracking/authors?${toQuery(query)}`, { signal }).then(
+      (r) => r.data,
+    ),
+
+  files: (repoId: number, ref: string, signal?: AbortSignal) =>
+    gitReviewApi<{ data: RepoFiles }>(`/repositories/${repoId}/tracking/files?${toQuery({ ref })}`, { signal }).then((r) => r.data),
+
+  code: (repoId: number, body: { ref: string; path?: string; snippet: string; since: string; until: string }, signal?: AbortSignal) =>
+    gitReviewApi<{ data: CodeResult }>(`/repositories/${repoId}/tracking/code`, { method: "POST", body, signal }).then((r) => r.data),
 };

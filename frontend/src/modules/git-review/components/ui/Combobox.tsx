@@ -26,6 +26,9 @@ function highlight(text: string, words: string[]): ReactNode {
  * A dropdown you can type into to search. Every typed word must appear in the option's label or hint
  * (so "feat asha" finds Asha's feature branches). Keyboard: ↓/↑ move, Enter picks, Esc closes.
  * The list floats above the page, so it is never cut off by a scrolling panel.
+ * `maxShown` limits how many matches are drawn (for very long lists). `allowCustom` lets the user
+ * use typed text that is not in the list (Enter, or the "Use …" row); `value` may then be any text.
+ * `clearable` shows an × button that sets the value to "" (for optional fields).
  */
 export function Combobox(props: {
   label: string;
@@ -35,6 +38,9 @@ export function Combobox(props: {
   placeholder?: string;
   emptyText?: string;
   disabled?: boolean;
+  maxShown?: number;
+  allowCustom?: boolean;
+  clearable?: boolean;
 }) {
   const { options, value, onChange } = props;
   const id = useId();
@@ -60,6 +66,13 @@ export function Combobox(props: {
           }),
     [options, words],
   );
+
+  const typed = (query ?? "").trim();
+  const custom = props.allowCustom && typed !== "" && !options.some((o) => o.value === typed) ? typed : null;
+  const shown = useMemo(() => {
+    const list = props.maxShown === undefined ? filtered : filtered.slice(0, props.maxShown);
+    return custom === null ? list : [{ value: custom, label: `Use “${custom}”` }, ...list];
+  }, [filtered, props.maxShown, custom]);
 
   const reposition = useCallback(() => {
     if (field.current) setPosition(anchorStyle(field.current, LIST_HEIGHT));
@@ -90,7 +103,8 @@ export function Combobox(props: {
     reposition();
     setOpen(true);
     setQuery(null);
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    const index = options.findIndex((o) => o.value === value);
+    setActive(index >= 0 && (props.maxShown === undefined || index < props.maxShown) ? index : 0);
   }
 
   function choose(option: ComboOption) {
@@ -103,10 +117,10 @@ export function Combobox(props: {
       event.preventDefault();
       if (!open) return show();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((i) => Math.min(Math.max(i + step, 0), Math.max(filtered.length - 1, 0)));
+      setActive((i) => Math.min(Math.max(i + step, 0), Math.max(shown.length - 1, 0)));
     } else if (event.key === "Enter" && open) {
       event.preventDefault();
-      if (filtered[active]) choose(filtered[active]);
+      if (shown[active]) choose(shown[active]);
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       close();
@@ -135,11 +149,11 @@ export function Combobox(props: {
           aria-expanded={open}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
-          aria-activedescendant={open && filtered[active] ? `${id}-opt-${active}` : undefined}
+          aria-activedescendant={open && shown[active] ? `${id}-opt-${active}` : undefined}
           autoComplete="off"
           spellCheck={false}
           disabled={props.disabled}
-          value={open && query !== null ? query : (selected?.label ?? "")}
+          value={open && query !== null ? query : (selected?.label ?? (props.allowCustom ? value : ""))}
           placeholder={props.placeholder ?? "Search…"}
           onFocus={(e) => {
             show();
@@ -157,6 +171,23 @@ export function Combobox(props: {
           onKeyDown={onKeyDown}
           className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-sm outline-none"
         />
+        {props.clearable && value !== "" && !props.disabled && (
+          <button
+            type="button"
+            aria-label={`Clear ${props.label}`}
+            title="Clear"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onChange("");
+              close();
+            }}
+            className="flex h-8 w-6 shrink-0 items-center justify-center text-muted hover:text-inherit"
+          >
+            <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="m6 6 8 8M14 6l-8 8" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           tabIndex={-1}
@@ -191,14 +222,15 @@ export function Combobox(props: {
           {words.length > 0 && filtered.length > 0 && (
             <li role="presentation" className="px-2 pb-1 pt-0.5 text-xs text-muted">
               {filtered.length} of {options.length}
+              {props.maxShown !== undefined && filtered.length > props.maxShown ? ` · first ${props.maxShown} shown, type more to narrow` : ""}
             </li>
           )}
-          {filtered.length === 0 && (
+          {shown.length === 0 && (
             <li role="presentation" className="px-2 py-3 text-center text-muted">
               {props.emptyText ?? "No match"}
             </li>
           )}
-          {filtered.map((o, i) => {
+          {shown.map((o, i) => {
             const isSelected = o.value === value;
             return (
               <li

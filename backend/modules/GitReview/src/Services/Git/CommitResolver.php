@@ -99,9 +99,11 @@ class CommitResolver
     }
 
     /**
+     * Make sure a full branch ref (refs/heads/… or refs/remotes/…) exists.
+     *
      * @throws GitReviewException REF_NOT_FOUND.
      */
-    private function assertRefExists(string $repoPath, string $ref): void
+    public function assertRefExists(string $repoPath, string $ref): void
     {
         $found = trim($this->git->run($repoPath, ['for-each-ref', '--format=%(refname)', $ref]));
         if ($found !== $ref) {

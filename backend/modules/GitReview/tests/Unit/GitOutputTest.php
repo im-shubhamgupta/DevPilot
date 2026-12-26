@@ -70,4 +70,38 @@ class GitOutputTest extends TestCase
         $this->assertTrue($result['truncated']);
         $this->assertCount(2, $result['hunks'][0]['lines']);
     }
+
+    public function test_blame_porcelain(): void
+    {
+        $a = str_repeat('a', 40);
+        $b = str_repeat('b', 40);
+        $output = implode("\n", [
+            "{$a} 1 5 2",
+            'author Asha',
+            'author-mail <asha@example.test>',
+            'author-time 1766000000',
+            'summary Add name',
+            'filename User.php',
+            "\tpublic function name()",
+            "{$a} 2 6",
+            "\t{",
+            "{$b} 3 7 1",
+            'author Ravi',
+            'author-mail <ravi@example.test>',
+            'author-time 1700000000',
+            'summary init',
+            'boundary',
+            'filename User.php',
+            "\treturn 1;",
+        ])."\n";
+
+        $lines = GitOutput::blame($output);
+
+        $this->assertSame([5, 6, 7], array_column($lines, 'number'));
+        $this->assertSame(['public function name()', '{', 'return 1;'], array_column($lines, 'text'));
+        $this->assertSame('asha@example.test', $lines[1]['email']);
+        $this->assertSame('Add name', $lines[1]['summary']);
+        $this->assertSame('2025-12-17T19:33:20Z', $lines[0]['authored_at']);
+        $this->assertSame([false, false, true], array_column($lines, 'boundary'));
+    }
 }

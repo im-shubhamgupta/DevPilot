@@ -5,13 +5,13 @@ import { compareApi, repositoriesApi } from "../api";
 import { messageOf } from "../lib/api";
 import type { Branch, ChangedFile, CompareCommit, CompareMode, CompareResult, CompareScope, Repository } from "../types";
 import { DiffView } from "./DiffView";
+import { CommitId } from "./ui/CommitId";
 import { Combobox, type ComboOption } from "./ui/Combobox";
 import { DatePicker, localIsoDate } from "./ui/DatePicker";
 import { ResizableHeight, ResizableSplit } from "./ui/Resizable";
 
-type Selection = { from: string; to: string; path: string };
+export type Selection = { from: string; to: string; path: string };
 
-const short = (sha: string) => sha.slice(0, 8);
 const when = (iso: string) => new Date(iso).toLocaleString();
 
 /** Compare branches by date (snapshot or range), own or all changes, with a side-by-side diff. */
@@ -268,7 +268,7 @@ function Result(props: {
                       <ul className="mt-1 flex flex-col gap-1">
                         {result.commits.map((c) => (
                           <li key={c.sha} className="truncate" title={`${c.subject} — ${c.author}, ${when(c.committed_at)}`}>
-                            <span className="font-mono text-xs text-muted">{short(c.sha)}</span> {c.subject}
+                            <CommitId sha={c.sha} className="text-muted" /> {c.subject}
                             <span className="text-muted"> · {c.author}</span>
                           </li>
                         ))}
@@ -310,7 +310,7 @@ function Point({ label, commit }: { label: string; commit: CompareResult["base"]
       <span className="text-muted">{label}: </span>
       {commit ? (
         <>
-          <span className="font-mono text-xs">{short(commit.sha)}</span> {commit.subject}
+          <CommitId sha={commit.sha} /> {commit.subject}
           <span className="text-muted">
             {" "}
             · {commit.author}, {when(commit.committed_at)}
@@ -367,21 +367,24 @@ function AuthorPicker(props: {
   );
 }
 
-function CommitFiles({ commit, selection, onSelect }: { commit: CompareCommit; selection: Selection | null; onSelect: (s: Selection) => void }) {
+export function CommitFiles({ commit, selection, onSelect }: { commit: CompareCommit; selection: Selection | null; onSelect: (s: Selection) => void }) {
   const [open, setOpen] = useState(true);
   return (
     <div className="rounded-md border border-line">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-hover"
-      >
-        <span className="font-medium">{commit.subject}</span>
-        <span className="text-xs text-muted">
-          <span className="font-mono">{short(commit.sha)}</span> · {commit.author} · {when(commit.committed_at)} · {commit.files.length} file(s)
-        </span>
-      </button>
+      <div className="flex items-start hover:bg-hover">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left text-sm"
+        >
+          <span className="font-medium">{commit.subject}</span>
+          <span className="text-xs text-muted">
+            {commit.author} · {when(commit.committed_at)} · {commit.files.length} file(s)
+          </span>
+        </button>
+        <CommitId sha={commit.sha} className="mr-2 mt-2 shrink-0 text-muted" />
+      </div>
       {open && (
         <div className="border-t border-line p-1">
           <FileList files={commit.files} from={commit.diff_from ?? ""} to={commit.sha} selection={selection} onSelect={onSelect} />
@@ -393,7 +396,7 @@ function CommitFiles({ commit, selection, onSelect }: { commit: CompareCommit; s
 
 const statusStyle: Record<string, string> = { A: "text-green-600", D: "text-red-600", M: "text-amber-600" };
 
-function FileList(props: { files: ChangedFile[]; from: string; to: string; selection: Selection | null; onSelect: (s: Selection) => void }) {
+export function FileList(props: { files: ChangedFile[]; from: string; to: string; selection: Selection | null; onSelect: (s: Selection) => void }) {
   return (
     <ul className="flex flex-col">
       {props.files.map((f) => {

@@ -12,7 +12,7 @@ use Modules\GitReview\Exceptions\GitReviewException;
  */
 class HistoryReader
 {
-    private const DIFF_SAFETY = ['--no-renames', '--no-ext-diff', '--no-textconv'];
+    public const DIFF_SAFETY = ['--no-renames', '--no-ext-diff', '--no-textconv'];
 
     public function __construct(private readonly GitRunner $git) {}
 

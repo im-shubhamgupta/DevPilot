@@ -111,3 +111,59 @@ export type GitLogPage = {
   data: GitLogEntry[];
   meta: { date: string; dates: string[]; truncated: boolean };
 };
+
+/** Tracking search filters. No `ref` = all branches. Dates are YYYY-MM-DD. */
+export type TrackQuery = {
+  ref?: string;
+  since: string;
+  until: string;
+  author?: string;
+  path?: string;
+  /** Code text added or removed (exact). */
+  text?: string;
+  message?: string;
+  merges?: boolean;
+};
+
+export type TrackAuthor = { name: string; email: string; commits: number; additions: number; deletions: number };
+
+export type TrackFile = { path: string; commits: number; additions: number; deletions: number; last_changed_at: string; authors: string[] };
+
+export type TrackResult = {
+  commits: CompareCommit[];
+  authors: TrackAuthor[];
+  files: TrackFile[];
+  totals: { commits: number; files: number; additions: number; deletions: number };
+  truncated: boolean;
+};
+
+export type RepoFiles = { files: string[]; folders: string[]; truncated: boolean };
+
+/** One line of `git blame`. `boundary`: not changed in the period (older). */
+export type BlameLine = {
+  number: number;
+  text: string;
+  sha: string;
+  author: string;
+  email: string;
+  authored_at: string | null;
+  summary: string;
+  boundary: boolean;
+};
+
+export type CodeCommit = Omit<CompareCommit, "files" | "is_merge" | "diff_from">;
+
+export type CodeResult = {
+  ref: string;
+  /** null = no file chosen: only the whole-branch search (pickaxe) ran. */
+  path: string | null;
+  file_exists: boolean;
+  /** True when the whole snippet was not found and only its longest line matched. */
+  partial: boolean;
+  match_count: number;
+  matches: { start: number; end: number; lines: BlameLine[]; authors: { name: string; email: string; lines: number; older: boolean }[] }[];
+  /** Commits that changed the first match's lines (git log -L), with the diff of those lines. */
+  history: (CodeCommit & { diff: string[]; diff_truncated: boolean })[];
+  /** Commits that added or removed the snippet's longest line (git log -S), with the files where it happened. */
+  pickaxe: { text: string; commits: (CodeCommit & { files: string[] })[] };
+};

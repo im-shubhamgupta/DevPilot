@@ -2,7 +2,7 @@
 
 A DevPilot module for reviewing branches **by date**: compare a base branch at one date with a feature branch at another, show **only the branch owner's own changes** (or everything), comment line by line, track fixes, decide "Ready for QA / Live", and export a report.
 
-Status: **G1 done. G2 code done** (2026-12-26), including Feature work, the Logs tab and the UI pieces: waiting for the `git`-group tests and a browser check (§10.11). Next: G2c Person report (asked by the reviewer), then G3 Reviews & comments.
+Status: **G1 done. G2 code done** (2026-12-26), including Feature work, the Logs tab and the UI pieces: waiting for the `git`-group tests and a browser check (§10.11). G2c Tracking code done (2026-12-26, §10.12): waiting for the `git`-group tests and a browser check. Next: G3 Reviews & comments.
 
 ## 10.1 Goals
 
@@ -121,7 +121,7 @@ Hashes are frozen when a review is created, so comments always point at the same
 | **G1 Foundation** | Module skeleton (§10.3), safe Git runner, repo registry, branch list | A repo is added and its branches are listed; runner tests (bad refs, bad dates, path escape, timeout) pass |
 | **G2 Compare** | Snapshot + range compare, own/all filters, commit list, file list, side-by-side diff | Your 1st/10th/20th scenario shows f3 + f4 in "Own" and f3 + C + D + f4 in "All" (tested on a fixture repo built in the tests) |
 | G2b Net own diff | One combined diff of own commits only | Matches the per-commit view on the fixture repo |
-| G2c Person report | One person's commits and changed code across all branches between two dates | Counts match `git log --author` on the fixture repo |
+| **G2c Tracking** | Search history by person, file/folder, code text and message, on one branch or all; "who wrote this code" (blame + line history) | `TrackingTest` (`git` group) matches the fixture repo |
 | **G3 Reviews & comments** | Save review, line comments, threads, statuses, history | A comment survives branch updates and keeps its line |
 | **G4 Decision & export** | QA/Live decision, checklist, Markdown export (PDF/DOCX after library approval) | Exported report lists every comment with its final status |
 | G5 Branch details & blame | §10.6 screens 5 and 6 | Blame matches `git blame` on the fixture repo |
@@ -210,3 +210,44 @@ Errors: `REF_NOT_FOUND`, `NO_COMMIT_AT_DATE`, `NO_COMMON_HISTORY`, `COMMIT_NOT_F
 
 **Tests:** `GitOutputTest` (parsers), `CompareValidationTest` (bad input refused before Git runs), and `CompareTest` (`git` group): the 1st/10th/20th scenario gives **f4, f3** in Own and **f3, C, D, S, f4** in All.
 
+## 10.12 G2c Tracking — what was built
+
+A **Tracking** tab per repository. Nothing is saved. Two kinds of search:
+
+**1. Search history.** Filters (all optional, combined with AND): person (name or email, substring, any case), file or folder, code text added or removed (exact), commit message text, period (10 days, this month, 3/6/12 months or custom), one branch or **all branches** (`--branches --remotes`), include merge commits. Answer: commits with their files and diffs, plus totals and a summary by person and by file (click one to narrow the search).
+
+| Need | Filters | Git |
+|---|---|---|
+| What did A do in the last 10 days? | Person = A, Last 10 days | `log --author=A --fixed-strings --since --until --branches --remotes` |
+| How did this file change this month? | File = path, This month | `log … -- ':(literal)path'` |
+| Who added or removed `sendOtp(`? | Code text | `log -S'sendOtp(' …` (exact, case-sensitive) |
+| Commits about registration | Message | `log --grep=registration --fixed-strings -i` |
+
+**2. Who wrote this code?** Branch + file (optional) + pasted snippet + period. Without a file only the last step runs, over the whole branch:
+- the snippet is found in the file now, ignoring indentation and blank lines (`SnippetFinder`); if the whole block is not there, its longest line is used (marked partial);
+- `git blame --porcelain -w --since` on those lines: who last changed each line; lines older than the period are marked "older than period";
+- `git log -L start,end:path`: every commit in the period that changed those lines, with the diff of those lines;
+- `git log -S'<longest line>' --name-status [-- path]`: commits that added or removed that line, each with the files where it happened; this also finds code that is deleted now.
+
+**API** (`/api/git-review/v1/repositories/{id}/tracking/…`):
+
+```
+GET  commits  ?since&until (Y-m-d, required) &ref &author &path &text &message &merges
+GET  authors  ?since&until&ref            people with commits in the period (picker)
+GET  files    ?ref (required)             files and folders on a branch (picker, up to 100,000)
+POST code     {ref, path (optional), snippet (≤200 lines), since, until}
+```
+
+**Safety:** every value reaches Git as a literal (`--fixed-strings`, `-S` without regex, `:(literal)` paths); paths may not start with `-` or `/` or contain `..`; text fields refuse control characters; branches must be full refs that exist. Searching all branches over a long period can hit the 20 s Git timeout (`GIT_TIMEOUT`): narrow the period or filters.
+
+**Known limits:** at most 500 commits listed; blame and line history cover the first 5 places of the snippet (history: the first place only); a commit's branch name is not shown.
+
+| Part | Where |
+|---|---|
+| Search, pickers, who-wrote | `backend/modules/GitReview/src/Services/Tracking/TrackingService.php` |
+| Finding a snippet in a file | `.../src/Services/Tracking/SnippetFinder.php` |
+| Blame parser | `.../src/Services/Git/GitOutput.php` (`blame`) |
+| Requests, controller, routes | `TrackRequest`, `TrackCodeRequest`, `TrackFilesRequest`, `TrackingController`, `routes/api.php` |
+| UI | `frontend/src/modules/git-review/components/TrackingPanel.tsx` |
+
+**Tests:** `SnippetFinderTest`, `GitOutputTest` (blame), `TrackingValidationTest` (bad input refused before Git runs), `TrackingTest` (`git` group: person, branch, file, folder, code text, pickers, who-wrote).

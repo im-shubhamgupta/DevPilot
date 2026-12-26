@@ -16,6 +16,7 @@ use Modules\GitReview\Services\Git\GitRunner;
 use Modules\GitReview\Services\Git\HistoryReader;
 use Modules\GitReview\Services\Git\RepoPath;
 use Modules\GitReview\Services\Logs\GitLogReader;
+use Modules\GitReview\Services\Tracking\TrackingService;
 
 /**
  * Registers the Git Review module: config, routes (/api/git-review/v1), migrations and services.
@@ -60,6 +61,12 @@ class GitReviewServiceProvider extends ServiceProvider
         $this->app->singleton(CompareService::class, fn ($app) => new CompareService(
             $app->make(CommitResolver::class),
             $app->make(HistoryReader::class),
+            (int) config('git-review.max_commits'),
+        ));
+
+        $this->app->singleton(TrackingService::class, fn ($app) => new TrackingService(
+            $app->make(GitRunner::class),
+            $app->make(CommitResolver::class),
             (int) config('git-review.max_commits'),
         ));
     }

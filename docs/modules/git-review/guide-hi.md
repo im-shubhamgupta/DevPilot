@@ -122,7 +122,39 @@ feature-registration:  r1(Rahul) ── P(Rahul का pull merge) ── r2(Rah
 
 यानी Feature work = `--first-parent` + teammate का काम भी। **"Own changes"** option अब भी सिर्फ़ `--first-parent` इस्तेमाल करता है।
 
-## 6. Git commands कहाँ चलते हैं
+## 6. Tracking tab: कुछ भी ढूँढिए
+
+Repo खोलिए → **Tracking** tab। ऊपर **Branch** चुनिए (एक branch या **All branches**) और **Period** (10 दिन, इस महीने, 3/6/12 महीने, या अपनी तारीख़ें)।
+
+### A. Search history
+
+सारे filters optional हैं; जितने भरेंगे, सब एक साथ लागू होंगे।
+
+| आपका सवाल | क्या भरें |
+|---|---|
+| "A ने पिछले 10 दिन में कितने commits किए, किन files में?" | Person = A, Period = Last 10 days |
+| "इस file में इस महीने कितने बदलाव हुए?" | File = path, Period = This month |
+| "इस folder में किसने क्या बदला?" | File or folder = `app/Http/` |
+| "`sendOtp(` किसने जोड़ा या हटाया?" | Code text = `sendOtp(` (बिल्कुल वैसा, बड़े-छोटे अक्षर मायने रखते हैं) |
+| "Registration वाले commits" | Commit message = `registration` |
+
+नतीजे में: कुल commits, files, जोड़ी/हटाई lines; **People** और **Files changed most** की सूची (किसी नाम या file पर click करने से search उसी पर सिमट जाती है); और हर commit की files, जिन पर click करके diff दिखता है।
+
+### B. Who wrote this code?
+
+Branch + **File (optional)** + code paste कीजिए + Period → **Find who wrote it**।
+
+File न चुनें तो पूरी branch में ढूँढा जाता है: सिर्फ़ तीसरा हिस्सा (किसने जोड़ा या हटाया) चलता है, और हर commit के साथ वो files दिखती हैं जिनमें ये code जुड़ा या हटा। हर line किसने लिखी, ये देखने के लिए File चुनिए।
+
+- **हर line किसने लिखी:** file में आपका code ढूँढकर (indentation और खाली lines को नज़रअंदाज़ करके) हर line के आगे नाम, तारीख़ और commit दिखता है। जो line चुने हुए period से पहले की है, वो "older than period" दिखती है।
+- **ये lines कैसे बदलीं:** period में जिन commits ने इन lines को बदला, हर एक का diff।
+- **किसने जोड़ा या हटाया:** code की सबसे लंबी line जिन commits में जुड़ी या हटी। इससे वो code भी मिल जाता है जो अब file में नहीं है।
+
+अगर पूरा code file में नहीं मिला, तो उसकी सबसे लंबी line से ढूँढा जाता है और ऊपर चेतावनी दिखती है।
+
+**ध्यान रखें:** All branches + 1 साल जैसी बड़ी search 20 सेकंड से ज़्यादा ले सकती है; तब period या filters छोटे कीजिए। ज़्यादा से ज़्यादा 500 commits दिखते हैं।
+
+## 7. Git commands कहाँ चलते हैं
 
 Terminal पर **नहीं** चलते। पूरा रास्ता ऐसे है:
 
@@ -139,7 +171,7 @@ Browser (Git Review page)
 - **हर command का log:** `backend/storage/logs/git-review-YYYY-MM-DD.log` में दर्ज होता है, और UI के **Logs** tab में दिखता है।
 - **Claude (AI) Git नहीं चलाता:** ये tool Git चलाता है, Claude नहीं।
 
-## 7. Command पर रोक कहाँ लगाएँ
+## 8. Command पर रोक कहाँ लगाएँ
 
 ### 1. Tool के Git commands के लिए (असली रोक)
 

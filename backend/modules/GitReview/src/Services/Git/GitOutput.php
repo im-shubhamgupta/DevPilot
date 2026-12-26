@@ -60,6 +60,58 @@ final class GitOutput
     }
 
     /**
+     * Parse `git blame --porcelain` output into one entry per line.
+     *
+     * @return list<array{number: int, text: string, sha: string, author: string, email: string,
+     *                    authored_at: string|null, summary: string, boundary: bool}>
+     *                    `boundary` is true when the line is older than the blame's --since (not changed in the period).
+     */
+    public static function blame(string $output): array
+    {
+        $info = [];
+        $lines = [];
+        $sha = null;
+        $number = 0;
+        foreach (explode("\n", $output) as $row) {
+            if (str_starts_with($row, "\t")) {
+                if ($sha !== null) {
+                    $lines[] = ['sha' => $sha, 'number' => $number, 'text' => substr($row, 1)];
+                }
+
+                continue;
+            }
+            if (preg_match('/^([0-9a-f]{40}) \d+ (\d+)/', $row, $m)) {
+                [$sha, $number] = [$m[1], (int) $m[2]];
+                $info[$sha] ??= [];
+
+                continue;
+            }
+            if ($sha !== null && $row !== '') {
+                [$key, $value] = array_pad(explode(' ', $row, 2), 2, '');
+                $info[$sha][$key] = $value;
+            }
+        }
+
+        return array_map(function (array $line) use ($info): array {
+            $meta = $info[$line['sha']];
+            $time = isset($meta['author-time']) && ctype_digit($meta['author-time'])
+                ? gmdate('Y-m-d\TH:i:s\Z', (int) $meta['author-time'])
+                : null;
+
+            return [
+                'number' => $line['number'],
+                'text' => $line['text'],
+                'sha' => $line['sha'],
+                'author' => $meta['author'] ?? '',
+                'email' => trim($meta['author-mail'] ?? '', '<>'),
+                'authored_at' => $time,
+                'summary' => $meta['summary'] ?? '',
+                'boundary' => array_key_exists('boundary', $meta),
+            ];
+        }, $lines);
+    }
+
+    /**
      * Combine `--numstat` lines and `--name-status` lines (same diff, renames off) into one list per file.
      *
      * @param  list<string>  $numstat  "12\t3\tpath" ("-\t-\tpath" for binary files).

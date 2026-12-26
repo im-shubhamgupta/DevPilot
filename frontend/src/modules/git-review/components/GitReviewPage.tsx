@@ -6,6 +6,8 @@ import { messageOf } from "../lib/api";
 import type { Available, Branch, Repository } from "../types";
 import { ComparePanel } from "./ComparePanel";
 import { LogsPanel } from "./LogsPanel";
+import { TrackingPanel } from "./TrackingPanel";
+import { CommitId } from "./ui/CommitId";
 import { Combobox } from "./ui/Combobox";
 import { ResizableSplit } from "./ui/Resizable";
 
@@ -186,9 +188,10 @@ function AddRepositoryForm({ onAdded }: { onAdded: (repo: Repository) => void })
 
 /** One repository: header plus the Compare and Branches tabs. */
 function RepoView({ repo }: { repo: Repository }) {
-  const [tab, setTab] = useState<"compare" | "branches" | "logs">("compare");
+  const [tab, setTab] = useState<"compare" | "tracking" | "branches" | "logs">("compare");
   const tabs = [
     { id: "compare", label: "Compare" },
+    { id: "tracking", label: "Tracking" },
     { id: "branches", label: "Branches" },
     { id: "logs", label: "Logs" },
   ] as const;
@@ -215,6 +218,7 @@ function RepoView({ repo }: { repo: Repository }) {
         ))}
       </div>
       {tab === "compare" && <ComparePanel repo={repo} />}
+      {tab === "tracking" && <TrackingPanel repo={repo} />}
       {tab === "branches" && <BranchList repo={repo} />}
       {tab === "logs" && <LogsPanel repo={repo} />}
     </div>
@@ -290,7 +294,9 @@ function BranchList({ repo }: { repo: Repository }) {
                   <td className="whitespace-nowrap py-2 pr-3">{new Date(b.last_commit_at).toLocaleString()}</td>
                   <td className="py-2 pr-3">{b.author}</td>
                   <td className="py-2 pr-3">{b.subject}</td>
-                  <td className="py-2 font-mono text-xs">{b.sha.slice(0, 8)}</td>
+                  <td className="py-2">
+                    <CommitId sha={b.sha} />
+                  </td>
                 </tr>
               ))}
             </tbody>
