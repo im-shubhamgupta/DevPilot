@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, errorMessage } from "@/lib/api-client";
+import { usePreference } from "@/features/settings/preferences";
 import type { LogbookApi } from "./api";
 import type { Note } from "./types";
 
@@ -16,6 +17,8 @@ const AUTOSAVE_DELAY_MS = 800;
  * - Every save sends the hash the editor started from. If the file changed elsewhere the
  *   backend answers NOTE_CONFLICT and autosave pauses until the user picks a version.
  * - Pending edits are flushed when the note is closed and the tab warns before closing.
+ * - With the "Autosave notes" setting off, edits are saved only by saveNow (Ctrl+S / Save)
+ *   and when the note is closed.
  */
 export function useNoteDocument(api: LogbookApi, noteId: number) {
   const [note, setNote] = useState<Note | null>(null);
@@ -31,6 +34,12 @@ export function useNoteDocument(api: LogbookApi, noteId: number) {
   const conflict = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
+  const autosave = usePreference("autosave");
+  const autosaveRef = useRef(autosave);
+
+  useEffect(() => {
+    autosaveRef.current = autosave;
+  }, [autosave]);
 
   /** Fetch the note; state is only set in the promise callbacks, so this is safe to start from an effect. */
   const load = useCallback(
@@ -102,7 +111,7 @@ export function useNoteDocument(api: LogbookApi, noteId: number) {
       if (conflict.current) return;
       setStatus(value === saved.current ? "saved" : "unsaved");
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
+      if (autosaveRef.current) timer.current = setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
     },
     [save],
   );
@@ -132,6 +141,7 @@ export function useNoteDocument(api: LogbookApi, noteId: number) {
     status,
     error,
     revision,
+    autosave,
     edit,
     saveNow: () => void save(),
     /** Conflict: overwrite the file with the editor's text. */

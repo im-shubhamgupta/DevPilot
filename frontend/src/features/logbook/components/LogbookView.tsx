@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, errorMessage } from "@/lib/api-client";
 import { Button } from "@/components/ui/Button";
 import type { Project } from "@/features/projects/types";
+import { usePreference } from "@/features/settings/preferences";
 import { logbookApi } from "../api";
 import { buildTree, joinPath, linkKeys, type TreeNode } from "../tree";
 import type { VaultTree } from "../types";
@@ -45,6 +46,7 @@ export function LogbookView({ project }: { project: Project }) {
   const [switcher, setSwitcher] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dragAndDrop = usePreference("dragAndDrop");
 
   const reloadTree = useCallback(async () => {
     try {
@@ -135,6 +137,15 @@ export function LogbookView({ project }: { project: Project }) {
     });
   };
 
+  /** Drag and drop: keep the name, change the folder. Same backend checks as Rename. */
+  const moveTo = (node: TreeNode, folder: string) => {
+    const name = node.path.slice(node.path.lastIndexOf("/") + 1);
+    void run(async () => {
+      if (node.type === "note") await api.moveNote(node.id, joinPath(folder, name.replace(/\.md$/i, "")));
+      else await api.moveFolder(node.path, joinPath(folder, name));
+    });
+  };
+
   const remove = (node: TreeNode) => {
     const message =
       node.type === "note"
@@ -196,7 +207,7 @@ export function LogbookView({ project }: { project: Project }) {
           ))}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto">
           {panel === "files" && (
             <>
               <div className="flex gap-1 p-2">
@@ -215,6 +226,7 @@ export function LogbookView({ project }: { project: Project }) {
                 onNewFolder={newFolder}
                 onRename={rename}
                 onDelete={remove}
+                onMove={dragAndDrop ? moveTo : undefined}
               />
             </>
           )}

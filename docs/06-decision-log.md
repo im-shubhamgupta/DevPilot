@@ -87,3 +87,7 @@ Short records of important decisions. Add a new entry whenever the stack or a co
 - **Also decided:** repositories are read from this PC through a read-only mount; the diff view is hand-written (no library). Plan: [Git Review plan](modules/git-review/plan.md).
 - **Status:** Accepted.
 
+### D-018 · 2026-12-26 · Logbook drag and drop uses the browser's built-in drag and drop
+- **Reason:** moving notes between folders needs only drag, highlight and drop. The browser API does this with no new package, so nothing has to be installed. Keyboard users move notes with Rename (a new path such as `folder/Note`).
+- **Status:** Accepted. `@dnd-kit` stays approved (D-011) for the Kanban board, where cards are reordered within a list and the browser API is not enough.
+

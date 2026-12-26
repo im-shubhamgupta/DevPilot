@@ -2,6 +2,7 @@
 
 import type { EditorView } from "@codemirror/view";
 import { useCallback, useDeferredValue, useRef, useState } from "react";
+import { usePreference } from "@/features/settings/preferences";
 import { VoiceTypingControl } from "@/features/voice/VoiceTypingControl";
 import type { LogbookApi } from "../api";
 import { useNoteDocument, type SaveStatus } from "../useNoteDocument";
@@ -33,6 +34,7 @@ export function NoteEditor({ api, noteId, knownLinks, onOpenLink, onOpenTag }: P
   // Rendering the preview can lag behind typing on long notes without blocking the editor.
   const previewSource = useDeferredValue(doc.content);
   const editorView = useRef<EditorView | null>(null);
+  const voiceTyping = usePreference("voiceTyping");
 
   // Spoken text goes in at the cursor, with a space if it would touch the previous word.
   // The editor's change listener then autosaves it like typed text.
@@ -62,7 +64,18 @@ export function NoteEditor({ api, noteId, knownLinks, onOpenLink, onOpenTag }: P
         >
           {statusText[doc.status]}
         </span>
-        {mode !== "preview" && <VoiceTypingControl onText={insertSpoken} />}
+        {!doc.autosave && (
+          <button
+            type="button"
+            onClick={doc.saveNow}
+            disabled={doc.status !== "unsaved" && doc.status !== "error"}
+            title="Save (Ctrl+S)"
+            className="shrink-0 rounded-md border border-line px-2 py-1 text-xs hover:bg-hover disabled:opacity-50"
+          >
+            Save
+          </button>
+        )}
+        {voiceTyping && mode !== "preview" && <VoiceTypingControl onText={insertSpoken} />}
         <div className="flex shrink-0 rounded-md border border-line text-xs" role="group" aria-label="View mode">
           {(["edit", "split", "preview"] as Mode[]).map((m) => (
             <button
@@ -98,7 +111,7 @@ export function NoteEditor({ api, noteId, knownLinks, onOpenLink, onOpenTag }: P
         </div>
       )}
 
-      <div className={`grid min-h-0 flex-1 ${mode === "split" ? "lg:grid-cols-2" : ""}`}>
+      <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${mode === "split" ? "lg:grid-cols-2" : ""}`}>
         {mode !== "preview" && (
           <div className={`min-h-0 ${mode === "split" ? "border-r border-line" : ""}`}>
             <CodeEditor

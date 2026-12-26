@@ -6,13 +6,14 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { ProjectProvider } from "@/features/projects/ProjectProvider";
 import { ProjectSelector } from "@/features/projects/ProjectSelector";
+import { ThemeToggle } from "@/features/theme/ThemeToggle";
 
 const modules = [
   { href: "/dashboard", label: "Dashboard", ready: true },
   { href: "/logbook", label: "Logbook", ready: true },
   { href: "/git-review", label: "Git Review", ready: true },
   { href: "/workbench", label: "API Workbench", ready: false },
-  { href: "/settings", label: "Settings", ready: false },
+  { href: "/settings", label: "Settings", ready: true },
 ];
 
 /** Authenticated layout shared by every DevPilot module: sidebar + top bar. */
@@ -218,8 +219,10 @@ function TopBar() {
       <Link href={pathname.startsWith("/logbook") ? "/dashboard" : "/logbook"} className="text-sm font-medium md:hidden">
         {pathname.startsWith("/logbook") ? "Dashboard" : "Logbook"}
       </Link>
-      <ProjectSelector />
+      {/* Projects group Logbook notes; other modules don't use them. */}
+      {pathname.startsWith("/logbook") && <ProjectSelector />}
       <div className="ml-auto flex items-center gap-3 text-sm">
+        <ThemeToggle />
         <span className="hidden text-muted sm:inline">{user?.name}</span>
         <button type="button" onClick={logout} className="rounded-md px-2 py-1 hover:bg-hover">
           Log out

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\LoginLogController;
+use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DbCheckController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -28,7 +29,13 @@ Route::prefix('v1')->group(function () {
         Route::get('projects', [ProjectController::class, 'index']);
         Route::post('projects', [ProjectController::class, 'store']);
 
-        Route::get('admin/login-logs', LoginLogController::class)->middleware('can:admin');
+        Route::prefix('admin')->middleware('can:admin')->group(function () {
+            Route::get('login-logs', LoginLogController::class);
+            Route::get('settings', [SettingsController::class, 'about']);
+            Route::post('settings/unlock', [SettingsController::class, 'unlock']);
+            Route::get('settings/confidential', [SettingsController::class, 'confidential']);
+            Route::post('settings/lock', [SettingsController::class, 'lock']);
+        });
 
         // Logbook (notes) — every route requires project membership.
         Route::prefix('projects/{project}/logbook')

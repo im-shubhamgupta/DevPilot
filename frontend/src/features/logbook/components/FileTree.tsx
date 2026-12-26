@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import type { FolderNode, TreeNode } from "../tree";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { parentPath, type FolderNode, type TreeNode } from "../tree";
 
 type Props = {
   nodes: TreeNode[];
@@ -11,10 +11,35 @@ type Props = {
   onNewFolder: (folder: string) => void;
   onRename: (node: TreeNode) => void;
   onDelete: (node: TreeNode) => void;
+  /** Drag and drop: move a note or folder into `folder` ("" = top level). Omit to turn dragging off. */
+  onMove?: (node: TreeNode, folder: string) => void;
+};
+
+/** A drop is allowed into another folder, but never into the same parent or into itself/its own subfolders. */
+export function canDrop(node: TreeNode, folder: string): boolean {
+  if (folder === parentPath(node.path)) return false;
+  return node.type === "note" || (folder !== node.path && !folder.startsWith(`${node.path}/`));
+}
+
+const DRAG_TYPE = "application/x-devpilot-logbook";
+const EXPAND_DELAY_MS = 600;
+
+type Dnd = {
+  dragging: TreeNode | null;
+  target: string | null;
+  start: (event: DragEvent, node: TreeNode) => void;
+  over: (event: DragEvent, folder: string) => void;
+  drop: (event: DragEvent, folder: string) => void;
+  end: () => void;
 };
 
 export function FileTree(props: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [dragging, setDragging] = useState<TreeNode | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const expandTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(expandTimer.current), []);
 
   const toggle = (path: string) =>
     setCollapsed((prev) => {
@@ -24,16 +49,66 @@ export function FileTree(props: Props) {
       return next;
     });
 
+  const end = () => {
+    window.clearTimeout(expandTimer.current);
+    setDragging(null);
+    setTarget(null);
+  };
+
+  const dnd: Dnd = {
+    dragging,
+    target,
+    start: (event, node) => {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData(DRAG_TYPE, node.path);
+      setDragging(node);
+    },
+    over: (event, folder) => {
+      if (!dragging || !canDrop(dragging, folder)) return;
+      event.preventDefault(); // allow the drop
+      event.stopPropagation(); // the innermost folder wins over the top-level area
+      event.dataTransfer.dropEffect = "move";
+      if (target === folder) return;
+      setTarget(folder);
+      // Hovering a closed folder opens it, so a note can be dropped deeper.
+      window.clearTimeout(expandTimer.current);
+      if (folder && collapsed.has(folder)) expandTimer.current = window.setTimeout(() => toggle(folder), EXPAND_DELAY_MS);
+    },
+    drop: (event, folder) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (dragging && canDrop(dragging, folder)) props.onMove?.(dragging, folder);
+      end();
+    },
+    end,
+  };
+
   if (props.nodes.length === 0) {
     return <p className="px-3 py-2 text-sm text-muted">No notes yet. Create your first note.</p>;
   }
 
+  const rootActive = dragging !== null && target === "";
+
   return (
-    <ul role="tree" className="py-1 text-sm">
-      {props.nodes.map((node) => (
-        <Row key={node.path} node={node} depth={0} collapsed={collapsed} toggle={toggle} {...props} />
-      ))}
-    </ul>
+    <div
+      className={`flex-1 pb-6 ${rootActive ? "bg-accent/10" : ""}`}
+      onDragOver={(e) => dnd.over(e, "")}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(null);
+      }}
+      onDrop={(e) => dnd.drop(e, "")}
+    >
+      <ul role="tree" className="py-1 text-sm">
+        {props.nodes.map((node) => (
+          <Row key={node.path} node={node} depth={0} collapsed={collapsed} toggle={toggle} dnd={dnd} {...props} />
+        ))}
+      </ul>
+      {dragging && (
+        <p className={`mx-2 rounded-md border border-dashed px-2 py-1 text-xs ${rootActive ? "border-accent text-accent" : "border-line text-muted"}`}>
+          Drop here to move to the top level · Esc to cancel
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -42,17 +117,27 @@ type RowProps = Props & {
   depth: number;
   collapsed: Set<string>;
   toggle: (path: string) => void;
+  dnd: Dnd;
 };
 
-function Row({ node, depth, collapsed, toggle, ...props }: RowProps) {
+function Row({ node, depth, collapsed, toggle, dnd, ...props }: RowProps) {
   const isFolder = node.type === "folder";
   const open = isFolder && !collapsed.has(node.path);
   const active = !isFolder && node.path === props.activePath;
+  const dropHere = isFolder && dnd.target === node.path;
+  const beingDragged = dnd.dragging?.path === node.path;
 
   return (
     <li role="treeitem" aria-expanded={isFolder ? open : undefined} aria-selected={active}>
       <div
-        className={`group flex items-center gap-1 rounded-md pr-1 ${active ? "bg-accent/15 font-medium" : "hover:bg-hover"}`}
+        draggable={props.onMove !== undefined}
+        onDragStart={(e) => dnd.start(e, node)}
+        onDragEnd={dnd.end}
+        onDragOver={isFolder ? (e) => dnd.over(e, node.path) : undefined}
+        onDrop={isFolder ? (e) => dnd.drop(e, node.path) : undefined}
+        className={`group flex items-center gap-1 rounded-md pr-1 ${
+          dropHere ? "bg-accent/20 ring-1 ring-accent" : active ? "bg-accent/15 font-medium" : "hover:bg-hover"
+        } ${beingDragged ? "opacity-50" : ""}`}
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         <button
@@ -88,7 +173,7 @@ function Row({ node, depth, collapsed, toggle, ...props }: RowProps) {
       {open && (node as FolderNode).children.length > 0 && (
         <ul role="group">
           {(node as FolderNode).children.map((child) => (
-            <Row key={child.path} node={child} depth={depth + 1} collapsed={collapsed} toggle={toggle} {...props} />
+            <Row key={child.path} node={child} depth={depth + 1} collapsed={collapsed} toggle={toggle} dnd={dnd} {...props} />
           ))}
         </ul>
       )}

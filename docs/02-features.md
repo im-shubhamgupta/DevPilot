@@ -162,32 +162,35 @@ Team use: live updates, collaborative editing, MCP server so Claude can read and
 
 ---
 
-## U1–U4. User-friendliness — planned ⬜
+## U1–U5. User-friendliness — 🟨 built 2026-12-26, browser check after login pending
 
 Requested by the project owner on 2026-12-19. Goal: DevPilot should be completely user friendly. Phase not assigned yet.
 
-### U1. Drag and drop for notes
+### U1. Drag and drop for notes — 🟨
 **What the user can do**
 - Drag a note or folder in the Logbook tree and drop it into another folder to move it.
-- Drag to reorder notes and folders.
-- Drop files from the computer into the tree or the editor (links with Phase 2 attachments).
+- Drop on the dashed "top level" box to move out of all folders. Hovering a closed folder while dragging opens it.
+- Turn dragging off in Settings.
+- Not included: manual ordering (the tree stays sorted by name, like the files on disk) and dropping files from the computer (comes with Phase 2 attachments).
 
 **Acceptance criteria**
-- [ ] Moving by drag and drop gives the same result as the Move action (same name rules, same conflict checks).
-- [ ] A clear drop target highlight is shown while dragging; Esc cancels.
-- [ ] Everything also works with the keyboard (accessibility).
+- [x] Moving by drag and drop gives the same result as the Move action (same backend move, name rules and conflict checks).
+- [x] A clear drop target highlight is shown while dragging; Esc cancels. A folder cannot be dropped into itself.
+- [x] Keyboard: Rename (✎) accepts a new path such as `folder/Note`, so every move also works without a mouse.
 
-**Note:** uses `@dnd-kit`, already approved in D-011.
+**Note:** built with the browser's own drag and drop, so no new package (D-018).
 
-### U2. Dark / light mode toggle
+### U2. Dark / light mode toggle — 🟨
 **What the user can do**
 - Switch between dark (black background) and light (white background) with a toggle in the top bar.
 - Option "Follow system" (uses the operating system setting).
 
 **Acceptance criteria**
-- [ ] The choice is remembered after reload and logout.
-- [ ] Every screen, including the editor and Markdown preview, is readable in both modes.
-- [ ] No white flash when a dark-mode page loads.
+- [x] The choice is remembered after reload and logout (browser `localStorage`, key `devpilot.theme`).
+- [ ] Every screen, including the editor and Markdown preview, is readable in both modes (check after login).
+- [x] No white flash when a dark-mode page loads (inline script in `<head>`, per the Next.js guide).
+
+Top-bar button cycles System → Light → Dark; Settings has the same choice. Code: `frontend/src/features/theme/`.
 
 ### U3. Microphone (voice typing) — 🟨 built, browser check pending
 **What the user can do**
@@ -202,7 +205,7 @@ Requested by the project owner on 2026-12-19. Goal: DevPilot should be completel
 
 **Decision:** browser Web Speech API (D-014). Mic button and language picker are in the note editor toolbar; spoken text is inserted at the cursor and autosaved.
 
-### U4. Settings page
+### U4. Settings page — 🟨
 **What the user can do**
 - Open **Settings** from the navigation (gear icon).
 - Turn features on or off (for example dark mode, voice typing, autosave, drag and drop).
@@ -221,14 +224,16 @@ Requested by the project owner on 2026-12-19. Goal: DevPilot should be completel
 - Each value has a **Copy** button so it does not need to be selected by hand.
 
 **Acceptance criteria**
-- [ ] Changing a setting takes effect without a page reload and is remembered.
-- [ ] Version numbers are read live from the running system, not typed by hand.
-- [ ] A normal user cannot see server paths, system details or the confidential section.
-- [ ] Without a correct password, the backend returns no confidential values (checked by tests, not only hidden in the UI).
-- [ ] After the unlock time ends, values hide again and need the password again.
-- [ ] A wrong password shows a clear error; too many wrong tries lock the unlock for a while.
+- [x] Changing a setting takes effect without a page reload and is remembered.
+- [x] Version numbers are read live from the running system, not typed by hand.
+- [x] A normal user cannot see server paths, system details or the confidential section (403, tested).
+- [x] Without a correct password, the backend returns no confidential values (`SETTINGS_LOCKED`, tested).
+- [x] After the unlock time ends, values hide again and need the password again (tested).
+- [x] A wrong password shows a clear error; 5 wrong tries block unlocking for 15 minutes (tested).
 
-### U5. Login log and session time — 🟨 backend built, admin screen pending
+**As built:** switches for autosave, voice typing and drag and drop (saved per browser). Confidential values = database host, port, name, user and server paths. Passwords and keys (`DB_PASSWORD`, `APP_KEY`) are never returned, even when unlocked. Audit log: `backend/storage/logs/audit-YYYY-MM-DD.log` (90 days, `AUDIT_LOG_DAYS`). Unlock time: `SETTINGS_UNLOCK_MINUTES` (default 5). API: `GET /api/v1/admin/settings`, `POST .../settings/unlock`, `GET .../settings/confidential`, `POST .../settings/lock`.
+
+### U5. Login log and session time — 🟨
 **What the user can do**
 - (Admin) See every login attempt: who, success or failed, when, IP address, browser.
 - (Admin) See how long each session lasted (login → logout, or → last activity if the browser was just closed).
@@ -237,7 +242,7 @@ Requested by the project owner on 2026-12-19. Goal: DevPilot should be completel
 - [x] Each successful and failed login creates a row in `login_logs`; passwords are never stored.
 - [x] Activity updates "last activity" at most once a minute; logout sets the logout time.
 - [x] `GET /api/v1/admin/login-logs` is admin-only, newest first, 50 per page, filters `user_id` and `status`.
-- [ ] Admin screen to view the log (part of the Settings page, U4).
+- [x] Admin screen to view the log: Settings → Login log (filter by result, pages of 50).
 
 ---
 

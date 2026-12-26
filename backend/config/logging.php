@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Security audit trail (for example Settings unlock attempts). Never log passwords.
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => 'info',
+            'max_files' => (int) env('AUDIT_LOG_DAYS', 90),
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
